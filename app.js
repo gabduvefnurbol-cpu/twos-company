@@ -15,13 +15,13 @@ let myId = store.get('id');
 if (!myId) store.set('id', (myId = uid(12)));
 const inst = uid(8), up = Date.now();
 const cleanRoom = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
-let room = cleanRoom(location.hash.slice(1));
+let room = cleanRoom(location.hash.slice(1)) || cleanRoom(new URLSearchParams(location.search).get('r'));
 let name = store.get('name') || '';
 let mute = !!store.get('mute');
 
 /* ---------- live state ---------- */
 let S = null, net = null, firstOk = 0, parked = false, L = {}, outbox = [], seq = 0;
-let offset = 0, samples = [];
+let offset = 0, samples = [], clockOf = null;
 const seen = {};
 const mySeat = () => (S ? S.seats.findIndex(x => x && x.id === myId) : -1);
 const isHost = () => !!S && S.seats[0].id === myId;
@@ -41,8 +41,9 @@ function bump() { S.v++; save(); publish(); }
 const better = (a, b) => (a.rid === b.rid ? a.v > b.v : a.born < b.born || (a.born === b.born && a.rid < b.rid));
 
 function adopt(T) {
-  const old = S && S.rid === T.rid ? S : null, before = snap();
+  const old = S && S.rid === T.rid ? S : null, before = snap(), led = isHost();
   S = T;
+  if (!led && isHost() && S.g && S.g.dl) { S.g.dl = Date.now() + 30000; bump(); }
   const ack = S.ack[myId] || 0;
   seq = Math.max(seq, ack);
   if (old || !outbox.length) outbox = outbox.filter(o => o.n > ack); else outbox = [];
@@ -59,7 +60,10 @@ function onMessage(m) {
   }
   const wasOn = isOn(m.id);
   seen[m.id] = Date.now();
-  if (S && S.seats[0].id === m.id && m.now) {
+  // Timers run on the first player's clock; the other device learns the difference from its messages.
+  const lead = m.t === 's' && m.s && m.s.seats ? m.s.seats[0].id : S && S.seats[0].id;
+  if (lead === m.id && m.now) {
+    if (clockOf !== lead) { clockOf = lead; samples = []; }
     samples.push(m.now - Date.now());
     if (samples.length > 12) samples.shift();
     offset = Math.max(...samples);
@@ -135,7 +139,7 @@ setInterval(() => {
     el.classList.toggle('hot', s <= 10);
     if (s <= 5 && s > 0 && s !== lastTick && !el.dataset.quiet) sound('tick');
     lastTick = s;
-    if (!left && S.g && S.g.k === 'cat' && S.g.ph === 'write' && !S.g.ans[mySeat()] && !L.sent) sendCats();
+    if (!left && S.g && S.g.k === 'cat' && S.g.ph === 'write' && !S.g.ans[mySeat()] && !L.sent && (isHost() || samples.length)) sendCats();
   }
   const other = S.seats[1 - mySeat()], on = other ? isOn(other.id) : null;
   if (on !== shownOn) { shownOn = on; render(); }
@@ -337,7 +341,7 @@ const V = {
 };
 
 /* ---------- screens ---------- */
-const link = () => location.origin + location.pathname + '#' + room;
+const link = () => location.origin + location.pathname + '?r=' + room;
 const logo = '<h1>Two’s<br>Company</h1>';
 function topbar(me) {
   const pl = p => `<div class="pl ${p === me ? 'me' : ''} ${S.seats[p] && p !== me && !isOn(S.seats[p].id) ? 'off' : ''}"><span>${FACE[p]}</span><span class="n">${S.seats[p] ? nm(p) : '…'}</span><b>${S.score[p]}</b></div>`;
@@ -454,7 +458,7 @@ document.addEventListener('click', e => {
 });
 const FORMS = {
   name: d => { name = R.clean(d.n, 14); if (!name) return; store.set('name', name); enter(); },
-  join: d => { const r = cleanRoom(String(d.r).split('#').pop()); if (r) openRoom(r); },
+  join: d => { const r = cleanRoom(String(d.r).split(/#|[?&]r=/).pop()); if (r) openRoom(r); },
   fake: d => act({ k: 'fake', t: d.t }),
   say: d => act({ k: 'say', t: d.t, i: S.g.hist.length }),
   cat: (d, f) => { const el = [...f.elements].filter(x => x.tagName === 'INPUT'), i = el.indexOf(document.activeElement); (el.slice(i + 1).find(x => !x.value) || el.find(x => !x.value) || document.activeElement).focus(); },
