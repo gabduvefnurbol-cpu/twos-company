@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#1a1938">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
 <style>
-:root{--bg:#1a1938;--ink:#fff;--text:#17142b;--sun:#ffd23f;--mint:#3ddc97}
+:root{--bg:#1a1938;--ink:#fff;--text:#17142b;--sun:#ffd23f;--mint:#3ddc97;--pill:rgba(0,0,0,.28)}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);transition:background-color .3s;font:500 17px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;-webkit-font-smoothing:antialiased}
@@ -32,10 +32,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .b{display:block;width:100%;min-height:58px;padding:13px 16px;border-radius:18px;background:#fff;color:var(--text);font-size:19px;line-height:1.2;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.24);transition:transform .08s,box-shadow .08s}
 .b:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.24)}
 .b.dark{background:#17142b;color:#fff}
+.b.sun{background:var(--sun)}
 .card .b:not(.dark){background:#eceaf7}
 body .b.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px currentColor;font-size:17px}
 .b.link{background:none;box-shadow:none;color:var(--ink);min-height:44px;padding:8px;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px;opacity:.9}
-.b.mini{width:auto;min-height:36px;padding:6px 14px;font-size:15px;border-radius:12px;box-shadow:none;background:rgba(0,0,0,.28);color:#fff}
+.b.mini{width:auto;min-height:36px;padding:6px 14px;font-size:15px;border-radius:12px;box-shadow:none;background:var(--pill);color:#fff}
 .b.opt{text-align:left;font-size:18px;font-weight:700}
 .b.tall{min-height:92px;text-align:center;font-size:21px;font-weight:800}
 .b.sel{box-shadow:0 0 0 5px var(--sun)}
@@ -55,10 +56,11 @@ form .b{margin-top:12px}
 form[data-f=cat] label{margin-top:12px;font-size:16px}form[data-f=cat] label:first-child{margin-top:0}
 form[data-f=cat] input{padding:10px 12px}
 header{display:flex;align-items:stretch;gap:8px;margin-bottom:14px;max-width:760px}
-.pl{flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.28);color:#fff;border-radius:14px;padding:8px 12px;font-weight:700}
+.pl{flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:var(--pill);color:#fff;border-radius:14px;padding:8px 12px;font-weight:700}
 .pl.me{box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}.pl.off{opacity:.5}
 .pl .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl b{margin-left:auto;font-size:22px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
 .tm{display:flex;align-items:center;font-weight:900;white-space:nowrap}
+nav span{white-space:nowrap}
 nav{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;margin:0 auto 14px;max-width:540px}
 .note{background:var(--sun);color:#17142b;border-radius:14px;padding:10px 14px;font-weight:700;margin:0 auto 14px;max-width:540px}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:6px}
@@ -73,7 +75,7 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:10px;font-
 .wait span{display:block;height:20px}.wait i{display:inline-block;width:9px;height:9px;margin:0 3px;border-radius:50%;background:currentColor;animation:dot 1s infinite alternate}
 .wait i:nth-child(2){animation-delay:.2s}.wait i:nth-child(3){animation-delay:.4s}
 @keyframes dot{from{opacity:.25;transform:translateY(3px)}to{transform:translateY(-3px)}}
-.timer{position:relative;height:36px;border-radius:18px;background:rgba(0,0,0,.3);overflow:hidden;text-align:center;color:#fff}
+.timer{position:relative;height:36px;border-radius:18px;background:var(--pill);overflow:hidden;text-align:center;color:#fff}
 .timer i{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.3)}
 .timer b{position:relative;font-size:21px;line-height:36px;font-weight:900;font-variant-numeric:tabular-nums}
 .timer.hot{animation:hot .5s infinite alternate}.timer.hot i{background:#ff4d6d}
@@ -89,8 +91,8 @@ nav{display:flex;align-items:center;justify-content:space-between;gap:10px;font-
 .grid .cur{background:#fff;color:var(--text)}
 .c0{background:rgba(0,0,0,.45)!important}.c1{background:var(--sun)!important;color:var(--text)}.c2{background:var(--mint)!important;color:var(--text)}
 .side{width:92px;font-weight:700;font-size:15px;line-height:1.25}.side small{display:block;font-weight:800;margin-bottom:6px;font-size:15px;overflow:hidden;text-overflow:ellipsis}
-.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:8px}
-.mini i{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.16);font-style:normal;font-size:11px;font-weight:900;line-height:1;display:grid;place-items:center;text-transform:uppercase}
+.tiny{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:8px}
+.tiny i{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.16);font-style:normal;font-size:11px;font-weight:900;line-height:1;display:grid;place-items:center;text-transform:uppercase}
 .kb{display:flex;flex-direction:column;gap:7px;margin:0 -8px}.kb div{display:flex;gap:5px;justify-content:center}
 .kb button{flex:1;max-width:48px;min-width:0;height:52px;padding:0;border-radius:9px;background:#fff;color:var(--text);font-size:20px;font-weight:700;text-transform:uppercase}
 .kb button:active{transform:scale(.94)}.kb .wide{flex:1.7;max-width:80px;font-size:15px;text-transform:none}
@@ -124,9 +126,9 @@ mark{background:rgba(255,255,255,.24);color:inherit;border-radius:9px;padding:0 
 <body>
 <div id="app"></div>
 <noscript>Two’s Company needs JavaScript switched on.</noscript>
-<script src="content.js?v=1"></script>
-<script src="games.js?v=1"></script>
-<script src="net.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="content.js?v=2"></script>
+<script src="games.js?v=2"></script>
+<script src="net.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 // Live link between the two devices. Every message is encrypted with the room code and sent through
-// two free public MQTT relays at once, so one relay going down doesn't stop the game.
+// three free public MQTT relays at once, so one relay going down doesn't stop the game.
 (function (root) {
-const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+// The last one is on the standard port, for networks that block the others. public/public is its open login.
+const RELAYS = [['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt'], ['wss://public.cloud.shiftr.io:443/mqtt', 'public', 'public']];
 const enc = new TextEncoder(), dec = new TextDecoder();
 const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
 function packet(type, head, payload) {
@@ -17,8 +18,8 @@ function packet(type, head, payload) {
 }
 
 class Relay {
-  constructor(url, topic, onData, onChange) {
-    Object.assign(this, { url, topic, onData, onChange, ready: false, fails: 0, last: 0, stopped: false });
+  constructor([url, user, pass], topic, onData, onChange) {
+    Object.assign(this, { url, user, pass, topic, onData, onChange, ready: false, fails: 0, last: 0, stopped: false });
     this.open();
   }
   open() {
@@ -32,7 +33,7 @@ class Relay {
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     let buf = new Uint8Array(0);
-    ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('tc' + Math.random().toString(36).slice(2, 14))]));
+    ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, this.user ? 0xc2 : 2, 0, 60, ...str('tc' + Math.random().toString(36).slice(2, 14)), ...(this.user ? [...str(this.user), ...str(this.pass)] : [])]));
     ws.onmessage = e => {
       if (this.ws !== ws) return;
       this.last = Date.now();

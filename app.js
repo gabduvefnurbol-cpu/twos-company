@@ -67,7 +67,7 @@ function onMessage(m) {
   const hostGone = S && !isHost() && !isOn(S.seats[0].id);
   if (m.t === 's' && m.s && m.s.seats) {
     if (!S || better(m.s, S)) adopt(m.s);
-    else if (isHost() && m.s.rid !== S.rid) publish();
+    else if ((isHost() || hostGone) && m.s.rid !== S.rid) publish();
   } else if (m.t === 'hi') {
     if (S && (isHost() || hostGone)) publish();
   } else if (m.t === 'j' && isHost()) {
@@ -79,7 +79,7 @@ function onMessage(m) {
     if (S.seats[m.seat].id !== m.id && !S.seats.some(x => x && x.id === m.id)) S.seats[m.seat].id = m.id;
     bump(); render();
   } else if (m.t === 'hb') {
-    if (isHost() && (m.v !== S.v || m.rid !== S.rid)) publish();
+    if (S && (isHost() ? m.v !== S.v || m.rid !== S.rid : hostGone && m.rid !== S.rid)) publish();
   } else if (m.t === 'a' && isHost()) {
     const seat = S.seats.findIndex(x => x && x.id === m.id);
     if (seat < 0) return;
@@ -265,6 +265,7 @@ const V = {
   },
   word(g, me, you) {
     const answer = C.words[g.w], rows = g.rows[me], end = g.ph === 'end', live = !end && !g.res[me];
+    if (L.row !== rows.length) { L.row = rows.length; L.typed = ''; }
     const typed = live ? L.typed || '' : '';
     const cells = Array.from({ length: 6 }, (_, r) => {
       const row = rows[r], cur = !row && r === rows.length && live;
@@ -276,7 +277,7 @@ const V = {
     const key = (label, k, cls = '') => `<button type="button" class="${cls}" data-a="${esc(JSON.stringify({ k: 'key', v: k }))}" aria-label="${k}">${label}</button>`;
     const status = end ? '' : g.res[me] === 1 ? 'Solved! 🎉' : g.res[me] === -1 ? 'Out of tries' : g.won === you ? `${nm(you)} solved it. Hurry!` : 'Find the word';
     return `${end ? `<h2>The word was ${answer.toUpperCase()}</h2><p class="sub">${g.won === null ? 'Nobody cracked it.' : g.won === me ? 'You got there first. +3' : `${nm(you)} got there first.${g.res[me] === 1 ? ' +1 for you.' : ''}`}</p>` : timer(g.dl, g.len || 300000)}
-      <div class="duel"><div class="grid" aria-label="Your board">${cells}</div><div class="side"><small>${nm(you)}</small><div class="mini ${end ? 'open' : ''}">${mini}</div>${status ? `<p role="status">${status}</p>` : ''}</div></div>
+      <div class="duel"><div class="grid" aria-label="Your board">${cells}</div><div class="side"><small>${nm(you)}</small><div class="tiny ${end ? 'open' : ''}">${mini}</div>${status ? `<p role="status">${status}</p>` : ''}</div></div>
       ${end ? nextBtn(g) : live ? `<div class="kb">${['qwertyuiop', 'asdfghjkl'].map(r => `<div>${[...r].map(k => key(k, k, best[k] != null ? 'k' + best[k] : '')).join('')}</div>`).join('')}<div>${key('Enter', 'enter', 'wide')}${[...'zxcvbnm'].map(k => key(k, k, best[k] != null ? 'k' + best[k] : '')).join('')}${key('⌫', 'back', 'wide')}</div></div>` : wait(`Waiting for ${nm(you)}`)}`;
   },
   cat(g, me, you) {
@@ -347,7 +348,7 @@ function lobby(me) {
   const tiles = Object.entries(META).map(([k, m]) => `<button type="button" class="tile" style="--bg:${m.c};--ink:${m.ink || '#fff'}" data-a="${esc(JSON.stringify({ k: 'start', g: k }))}" ${you ? '' : 'disabled'}><span class="e">${m.e}</span><b>${esc(m.n)}</b><span class="d">${esc(m.d)}</span><small>${R.G[k].team ? 'Team' : 'Versus'} · ${m.min}${S.plays[k] ? ' · played' : ''}</small></button>`).join('');
   const w = S.wins, any = w[0] + w[1] + S.team + S.score[0] + S.score[1];
   return `<main data-key="lobby${you ? 1 : 0}">${you
-    ? `<h2>Pick a game</h2><p class="sub">${any ? `Games won: ${nm(me)} ${w[me]}, ${nm(1 - me)} ${w[1 - me]}. Together you have ${S.team} team points.` : 'Either of you can choose. It opens on both screens.'}</p>${btn('🎲 Surprise us', { k: 'surprise' }, 'dark')}`
+    ? `<h2>Pick a game</h2><p class="sub">${any ? `Games won: ${nm(me)} ${w[me]}, ${nm(1 - me)} ${w[1 - me]}. Together you have ${S.team} team points.` : 'Either of you can choose. It opens on both screens.'}</p>${btn('🎲 Surprise us', { k: 'surprise' }, 'sun')}`
     : `<h2>You’re in, ${nm(me)}.</h2><p class="sub">Now open this same link on the other device:</p><div class="card mid"><strong class="url">${esc(link().replace(/^https?:\/\//, ''))}</strong>${btn('Share the link', { k: 'share' }, 'dark')}</div>${wait('Waiting for your friend')}`}
     <div class="tiles">${tiles}</div>
     <div class="row small">${btn(mute ? '🔇 Sound off' : '🔊 Sound on', { k: 'mute' }, 'link')}${any ? btn('Reset scores', { k: 'sure', t: 'Reset all scores to zero?', a: { k: 'reset' } }, 'link') : ''}</div></main>`;
@@ -362,8 +363,8 @@ function game(me) {
     body = `<div class="hero"><b>${T ? '⭐' : g.pts[0] === g.pts[1] ? '🤝' : '🏆'}</b></div><h1 class="t">${T ? `${g.team} points together` : g.pts[0] === g.pts[1] ? 'It’s a draw' : g.pts[me] > g.pts[you] ? 'You win!' : `${nm(you)} wins!`}</h1>
       <p class="sub">${T ? (g.rec ? 'That’s a new record for you two!' : `Your record: ${g.best}`) : `${nm(me)} ${g.pts[me]}, ${nm(you)} ${g.pts[you]}`}</p>${btn('All games', { k: 'quit', n: g.n }, 'dark')}${btn('Play it again', { k: 'again' })}`;
   } else body = V[g.k](g, me, you);
-  const key = R.ctx(S) + (g.k === 'meld' ? '.' + g.hist.length + (g.say[me] ? 'w' : '') : '') + (g.k === 'know' ? '.' + (L.me == null ? 0 : 1) : '') + (g.k === 'who' ? '.' + g.turn : '');
-  return `<nav><span>${m.e} ${esc(m.n)}</span><span>${g.ph === 'intro' || g.ph === 'final' ? '' : `Round ${g.r} of ${g.rounds}`}</span>${btn('Menu', { k: 'sure', t: 'Leave this game and go back to the menu?', a: { k: 'quit', n: g.n } }, 'mini')}</nav>
+  const key = R.ctx(S) + (g.hist ? '.' + g.hist.length + (g.say[me] ? 'w' : '') : '') + (g.k === 'know' ? '.' + (L.me == null ? 0 : 1) : '') + (g.k === 'who' ? '.' + g.turn : '');
+  return `<nav><span>${m.e} ${esc(m.n)}</span><span>${g.ph === 'intro' || g.ph === 'final' ? '' : `Round ${g.r}/${g.rounds}`}</span>${btn('Menu', { k: 'sure', t: 'Leave this game and go back to the menu?', a: { k: 'quit', n: g.n } }, 'mini')}</nav>
     ${on ? '' : `<p class="note" role="status">${nm(you)}’s screen went to sleep. The game waits for them.</p>`}<main data-key="${key}" class="g-${g.k}">${body}</main>`;
 }
 function view() {
@@ -394,11 +395,12 @@ function morph(a, b) {
 }
 let shownKey = '';
 function render() {
-  const c = S ? R.ctx(S) + (S.g && S.g.k === 'meld' ? S.g.hist.length : '') : '';
+  const c = S ? R.ctx(S) + (S.g && S.g.hist ? '.' + S.g.hist.length : '') : '';
   if (L.c !== c) L = { c, t0: performance.now() };
   const m = S && S.g && S.seats[1] && mySeat() >= 0 && !parked ? META[S.g.k] : null;
   document.body.style.setProperty('--bg', m ? m.c : '#1a1938');
   document.body.style.setProperty('--ink', (m && m.ink) || '#fff');
+  document.body.style.setProperty('--pill', m && m.ink ? '#17142b' : 'rgba(0,0,0,.28)');
   $('meta[name=theme-color]').content = m ? m.c : '#1a1938';
   const t = document.createElement('div');
   t.id = 'app';

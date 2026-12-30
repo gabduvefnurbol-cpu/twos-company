@@ -143,7 +143,7 @@ const LETTERS = 'ABCDEFGHIJLMNOPRSTW'.split('');
 // 1 when the answer scores, otherwise the reason it doesn't
 function catPts(g, w, i) {
   const mine = g.ans[w][i], other = g.ans[1 - w][i], L = g.L.toLowerCase();
-  if (!norm(mine)) return 'blank';
+  if (norm(mine).length < 2) return 'blank';
   if (!norm(bare(mine)).startsWith(L) && !norm(mine).startsWith(L)) return 'letter';
   if (norm(other) && stem(other) === stem(mine)) return 'same';
   if (g.no[w + ':' + i]) return 'veto';
